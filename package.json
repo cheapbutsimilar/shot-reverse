@@ -1,0 +1,59 @@
+{
+  "name": "shot-reverse",
+  "version": "0.1.0",
+  "description": "Reverse-engineer reference video shots into camera/lens/color/rhythm recipes: Seedance/Kling prompts + cozyclay.recipe.v1 JSON. CLI + MCP server.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "shot-reverse": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema/cozyclay.recipe.v1.json": "./schema/cozyclay.recipe.v1.json"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "video",
+    "shot-analysis",
+    "ffmpeg",
+    "seedance",
+    "kling",
+    "mcp",
+    "cinematography"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cheapbutsimilar/shot-reverse.git"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ajv": "^8.20.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
