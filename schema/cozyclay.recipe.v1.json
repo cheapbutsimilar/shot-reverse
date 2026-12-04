@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/cheapbutsimilar/shot-reverse/schema/cozyclay.recipe.v1.json",
+  "title": "cozyclay.recipe.v1",
+  "description": "A shot recipe reverse-engineered from a reference clip: timing, camera, lens, motion, palette and a generation prompt for every shot.",
+  "type": "object",
+  "required": ["version", "source", "fps", "duration", "shots"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "cozyclay.recipe.v1" },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "vision": { "type": ["string", "null"], "description": "Vision adapter that described the shots, or null for heuristics only." }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["file", "width", "height", "aspectRatio", "frameCount"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string" },
+        "container": { "type": "string" },
+        "codec": { "type": "string" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "aspectRatio": { "type": "string" },
+        "frameCount": { "type": "integer", "minimum": 0 },
+        "hasAudio": { "type": "boolean" }
+      }
+    },
+    "fps": { "type": "number", "exclusiveMinimum": 0 },
+    "duration": { "type": "number", "minimum": 0, "description": "Clip length in seconds." },
+    "rhythm": {
+      "type": "object",
+      "required": ["shotCount", "cutsPerSecond", "averageShotLength", "cadence", "koma"],
+      "additionalProperties": false,
+      "properties": {
+        "shotCount": { "type": "integer", "minimum": 0 },
+        "cutsPerSecond": { "type": "number", "minimum": 0 },
+        "averageShotLength": { "type": "number", "minimum": 0 },
+        "cadence": { "type": "string" },
+        "beat": {
+          "type": ["object", "null"],
+          "required": ["period", "bpm", "fit"],
+          "additionalProperties": false,
+          "properties": {
+            "period": { "type": "number", "exclusiveMinimum": 0 },
+            "bpm": { "type": "number", "exclusiveMinimum": 0 },
+            "fit": { "$ref": "#/$defs/unit" }
+          }
+        },
+        "koma": { "$ref": "#/$defs/komaCadence" },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["shot", "time", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "shot": { "type": "string" },
+              "time": { "type": "number", "minimum": 0 },
+              "kind": { "enum": ["hold", "burst", "off-grid"] },
+              "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "colorScript": {
+      "type": "array",
+      "description": "Dominant colour over time, in clip order.",
+      "items": {
+        "type": "object",
+        "required": ["time", "shot", "color"],
+        "additionalProperties": false,
+        "properties": {
+          "time": { "type": "number", "minimum": 0 },
+          "shot": { "type": "string" },
+          "color": { "$ref": "#/$defs/hex" },
+          "brightness": { "$ref": "#/$defs/unit" },
+          "saturation": { "$ref": "#/$defs/unit" },
+          "temperature": { "$ref": "#/$defs/signed" }
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/shot" }
+    }
+  },
+  "$defs": {
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "signed": { "type": "number", "minimum": -1, "maximum": 1 },
+    "hex": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+    "komaCadence": { "enum": ["on 1s", "on 2s", "on 3s", "mixed", "held"] },
+    "prompt": {
+      "type": "object",
+      "required": ["text", "duration", "negative"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "subject": { "type": "string" },
+        "action": { "type": "string" },
+        "camera": { "type": "string" },
+        "lens": { "type": "string" },
+        "lighting": { "type": "string" },
+        "color": { "type": "string" },
+        "duration": { "type": "integer", "minimum": 1, "description": "Generation length in seconds." },
+        "negative": { "type": "string" }
+      }
+    },
+    "shot": {
+      "type": "object",
+      "required": ["id", "timing", "camera", "lens", "motion", "palette", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^s[0-9]{3,}$" },
+        "timing": {
+          "type": "object",
+          "required": ["in", "out", "duration", "inFrame", "outFrame", "confidence"],
+          "additionalProperties": false,
+          "properties": {
+            "in": { "type": "number", "minimum": 0 },
+            "out": { "type": "number", "minimum": 0 },
+            "duration": { "type": "number", "minimum": 0 },
+            "inFrame": { "type": "integer", "minimum": 0 },
+            "outFrame": { "type": "integer", "minimum": 0, "description": "Exclusive." },
+            "inTimecode": { "type": "string" },
+            "outTimecode": { "type": "string" },
+            "confidence": { "$ref": "#/$defs/unit" },
+            "beats": { "type": ["number", "null"] },
+            "rhythmBreak": { "enum": ["hold", "burst", null] }
+          }
+        },
+        "camera": {
+          "type": "object",
+          "required": ["move", "pan", "tilt", "zoom", "shake", "shotSize", "angle"],
+          "additionalProperties": false,
+          "properties": {
+            "move": {
+              "enum": [
+                "static",
+                "handheld",
+                "pan-left",
+                "pan-right",
+                "whip-pan-left",
+                "whip-pan-right",
+                "tilt-up",
+                "tilt-down",
+                "whip-tilt-up",
+                "whip-tilt-down",
+                "zoom-in",
+                "zoom-out",
+                "dolly-in",
+                "dolly-out"
+              ]
+            },
+            "secondary": { "type": "array", "items": { "type": "string" } },
+            "pan": { "$ref": "#/$defs/signed" },
+            "tilt": { "$ref": "#/$defs/signed" },
+            "zoom": { "$ref": "#/$defs/signed" },
+            "shake": { "$ref": "#/$defs/unit" },
+            "shotSize": { "enum": ["ECU", "CU", "MS", "WS", "EWS"] },
+            "angle": { "enum": ["eye-level", "low", "high"] },
+            "composition": { "type": "array", "items": { "type": "string" } },
+            "confidence": { "$ref": "#/$defs/unit" }
+          }
+        },
+        "lens": {
+          "type": "object",
+          "required": ["class", "focalLengthMm", "depthOfField"],
+          "additionalProperties": false,
+          "properties": {
+            "class": { "enum": ["wide", "normal", "tele"] },
+            "focalLengthMm": {
+              "type": "array",
+              "items": { "type": "number", "exclusiveMinimum": 0 },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "depthOfField": { "enum": ["shallow", "medium", "deep"] },
+            "confidence": { "$ref": "#/$defs/unit" }
+          }
+        },
+        "motion": {
+          "type": "object",
+          "required": ["subject", "energy", "cadence"],
+          "additionalProperties": false,
+          "properties": {
+            "subject": { "$ref": "#/$defs/unit" },
+            "direction": { "enum": ["left", "right", "up", "down", "none"] },
+            "energy": { "$ref": "#/$defs/unit" },
+            "parallax": { "$ref": "#/$defs/unit" },
+            "cadence": { "$ref": "#/$defs/komaCadence" },
+            "drawingsPerSecond": { "type": "number", "minimum": 0 }
+          }
+        },
+        "palette": {
+          "type": "object",
+          "required": ["colors", "saturation", "temperature", "contrast"],
+          "additionalProperties": false,
+          "properties": {
+            "colors": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["hex", "weight"],
+                "additionalProperties": false,
+                "properties": {
+                  "hex": { "$ref": "#/$defs/hex" },
+                  "name": { "type": "string" },
+                  "weight": { "$ref": "#/$defs/unit" }
+                }
+              }
+            },
+            "saturation": { "$ref": "#/$defs/unit" },
+            "temperature": { "$ref": "#/$defs/signed" },
+            "kelvin": { "type": "number", "minimum": 0 },
+            "contrast": { "$ref": "#/$defs/unit" },
+            "brightness": { "$ref": "#/$defs/unit" },
+            "lighting": { "type": "string" }
+          }
+        },
+        "prompt": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "seedance": { "$ref": "#/$defs/prompt" },
+            "kling": { "$ref": "#/$defs/prompt" }
+          }
+        }
+      }
+    }
+  }
+}
